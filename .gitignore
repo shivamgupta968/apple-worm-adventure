@@ -5,3 +5,10 @@ node_modules
 client/dist
 server/data/*.tmp
 .DS_Store
+
+server/data/db.json
+server/data/*.json
+
+# Local safety backups
+*.backup
+*.backup-*

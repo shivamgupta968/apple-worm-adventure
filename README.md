@@ -46,7 +46,7 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 - Wallet balance and ledger; level coins, reward transactions, hint spend
 - Reward opportunity flow for REVIVE, DOUBLE_SCORE, DOUBLE_COINS, EXTRA_MOVES, HINT, BOOSTER
 - Mock ad session with server-side state, one-time grant, caps/cooldown and idempotency key
-- Leaderboard, achievements, admin economy screen (demo admin: `admin@appleworm.test` / `Admin123!`)
+- Leaderboard, achievements, admin economy screen (optional local demo admin)
 - Sound effects + music toggle (browser-generated sound; no external audio assets)
 - README, architecture, env examples, ignore rules
 
@@ -61,10 +61,8 @@ Mock rewarded flow explicitly labels itself simulated. Backend creates opportuni
 - `GET /leaderboard`, `GET /achievements`
 - `GET/PUT /admin/economy` (admin only)
 
-## Demo admin
-Email: `admin@appleworm.test`
-Password: `Admin123!`
-Admin account is seeded on first server start.
+## Local demo admin (optional)
+Set `SEED_DEMO_ADMIN=true` and `DEMO_ADMIN_PASSWORD` in `server/.env` to create a local demo admin during non-production runs. Never use demo credentials in production.
 
 ## Submission checklist
 - [ ] Reference game reviewed and design notes recorded
