@@ -44,3 +44,6 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 @keyframes apple-float{0%,100%{transform:translateY(0) scale(1.08)}50%{transform:translateY(-2px) scale(1.13)}}
 @media(max-width:800px){.gamewrap{margin:10px auto;padding:12px 12px 65px}.board{width:min(100%,620px);padding:7px;gap:3px}.game-top{padding:8px 0}.game-top .secondary{padding:9px 10px;font-size:.85rem}.playstats{margin:12px 0 16px}}
 @media(max-width:480px){.gamewrap{padding:8px 8px 55px}.game-top{gap:7px}.game-top .secondary{padding:8px 9px;font-size:.76rem}.game-top h2{font-size:1.05rem}.playstats{gap:5px}.playstats span{padding:7px 9px;font-size:.72rem}.board{padding:5px;gap:2px;border-radius:15px}.cell{border-radius:4px}.worm-head-visual{width:132%;height:132%}.worm-body-visual{width:128%;height:128%}.controls button{width:49px;height:45px}}
+
+/* Touch gesture support for mobile gameplay */
+.board{touch-action:none;user-select:none;-webkit-user-select:none}
