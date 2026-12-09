@@ -20,7 +20,39 @@ if(process.env.NODE_ENV!=='production'&&process.env.SEED_DEMO_ADMIN==='true'&&!d
 app.get('/api/dashboard',auth,(req,res)=>{let completed=Object.values(req.user.progress||{});res.json({...publicUser(req.user),completedLevels:completed.length,starsByLevel:req.user.progress||{},totalStars:completed.reduce((s,x)=>s+(x.stars||0),0),totalScore:completed.reduce((s,x)=>s+(x.score||0),0),rewardedAds:db.opportunities.filter(o=>o.userId===req.user.id&&o.status==='GRANTED').length})});
 app.get('/api/levels',auth,(req,res)=>res.json({levels:Array.from({length:50},(_,i)=>({id:i+1,unlocked:i+1<=req.user.currentLevel,stars:req.user.progress?.[i+1]?.stars||0}))}));
 app.post('/api/games/start',auth,(req,res)=>{let level=Number(req.body?.level);if(!Number.isInteger(level)||level<1||level>50||level>req.user.currentLevel)return res.status(400).json({message:'Level locked or invalid'});let s={id:randomUUID(),userId:req.user.id,level,status:'ACTIVE',startedAt:new Date().toISOString(),moves:0,extraMovesGranted:0,doubleScoreClaimed:false,checkpoint:null};db.sessions.push(s);save();res.json({sessionId:s.id})});
-app.post('/api/games/complete',auth,(req,res)=>{let{sessionId,level,score,moves,apples}=req.body||{},s=db.sessions.find(x=>x.id===sessionId&&x.userId===req.user.id),n=Number(level);if(!s||s.status!=='ACTIVE'||s.level!==n)return res.status(400).json({message:'Invalid session'});let target=1+n%3;if(!Number.isInteger(moves)||moves<target||moves>target*12+16+(s.extraMovesGranted||0)||Number(apples)!==target||!Number.isFinite(Number(score))||Number(score)<0||Number(score)>10000)return res.status(400).json({message:'Invalid completion data'});s.status='COMPLETED';s.completedAt=new Date().toISOString();let safeStars=Math.min(3,Math.max(1,3-Math.floor(Math.max(0,moves-(target*6+8))/5))),safeScore=n*10+(n%5===0?Math.max(0,target-1)*20+50:target*20);let prev=req.user.progress[n],firstCompletion=!prev;if(!prev||safeStars>(prev.stars||0)||safeScore>(prev.score||0))req.user.progress[n]={stars:Math.max(safeStars,prev?.stars||0),score:Math.max(safeScore,prev?.score||0),moves,apples:target};req.user.currentLevel=Math.max(req.user.currentLevel,Math.min(50,n+1));if(firstCompletion)addLedger(req.user.id,db.config.levelCoins,'LEVEL_REWARD',{level:n});save();res.json({message:'Level progress saved',coins:firstCompletion?db.config.levelCoins:0,firstCompletion,stars:safeStars,score:safeScore})});
+function verifyGameHistory(level,history,maxMoves){
+if(!Array.isArray(history)||history.length<1||history.length>300||history.length>maxMoves||!history.every(d=>['up','down','left','right'].includes(d)))return null;
+let w=12,h=10,seed=level*29,rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280},walls=[];
+for(let i=0;i<Math.min(7,2+level%6);i++){let x=2+Math.floor(rand()*8),y=1+Math.floor(rand()*8),k=`${x},${y}`;if(!(x<4&&y<5)&&!walls.includes(k)&&k!=='10,8')walls.push(k)}
+let target=1+level%3,spikes=level%3===0?['8,7']:[],occupied=new Set([...walls,...spikes,'10,8','1,1','0,1']),apples=[],candidates=[];
+for(let y=1;y<=8;y++)for(let x=5;x<=10;x++){let k=`${x},${y}`;if(!occupied.has(k))candidates.push({x,y,type:'normal'})}
+for(let i=0;i<target;i++){if(!candidates.length)return null;let cell=candidates.splice(Math.floor(rand()*candidates.length),1)[0];apples.push({...cell,type:i===target-1&&level%5===0?'gold':'normal'})}
+let worm=[{x:1,y:1},{x:0,y:1}],got=0,score=0,head={x:1,y:1};
+for(let i=0;i<history.length;i++){
+const delta={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[history[i]],next={x:head.x+delta[0],y:head.y+delta[1]},key=`${next.x},${next.y}`;
+if(next.x<0||next.y<0||next.x>=w||next.y>=h||walls.includes(key)||spikes.includes(key)||worm.slice(0,-1).some(p=>p.x===next.x&&p.y===next.y))return null;
+const appleIndex=apples.findIndex(a=>a.x===next.x&&a.y===next.y);let grow=false;
+if(appleIndex>=0){const apple=apples[appleIndex];grow=true;got++;score+=apple.type==='gold'?50:20;apples.splice(appleIndex,1)}
+const portal=next.x===10&&next.y===8;
+if(portal&&(got<target||i!==history.length-1))return null;
+worm=[next,...worm];if(!grow)worm.pop();head=next;
+}
+if(got!==target||head.x!==10||head.y!==8)return null;
+return{target,got,score,moves:history.length};
+}
+app.post('/api/games/complete',auth,(req,res)=>{
+let{sessionId,level,score,moves,apples,history}=req.body||{},s=db.sessions.find(x=>x.id===sessionId&&x.userId===req.user.id),n=Number(level);
+if(!s||s.status!=='ACTIVE'||s.level!==n)return res.status(400).json({message:'Invalid session'});
+const maxMoves=(1+n%3)*12+16+(s.extraMovesGranted||0),verified=verifyGameHistory(n,history,maxMoves);
+if(!verified||!Number.isInteger(moves)||moves!==verified.moves||Number(apples)!==verified.target||Number(score)!==n*10+verified.score)return res.status(400).json({message:'Gameplay could not be verified. Please restart this level and try again.'});
+s.status='COMPLETED';s.completedAt=new Date().toISOString();
+let safeStars=Math.min(3,Math.max(1,3-Math.floor(Math.max(0,moves-((verified.target*6)+8))/5))),safeScore=n*10+verified.score;
+let prev=req.user.progress[n],firstCompletion=!prev;
+if(!prev||safeStars>(prev.stars||0)||safeScore>(prev.score||0))req.user.progress[n]={stars:Math.max(safeStars,prev?.stars||0),score:Math.max(safeScore,prev?.score||0),moves,apples:verified.target};
+req.user.currentLevel=Math.max(req.user.currentLevel,Math.min(50,n+1));
+if(firstCompletion)addLedger(req.user.id,db.config.levelCoins,'LEVEL_REWARD',{level:n});
+save();res.json({message:'Level progress verified and saved',coins:firstCompletion?db.config.levelCoins:0,firstCompletion,stars:safeStars,score:safeScore})
+});
 app.get('/api/wallet',auth,(req,res)=>res.json({balance:req.user.coins,ledger:db.ledger.filter(x=>x.userId===req.user.id).slice(0,100)}));
 app.get('/api/wallet/ledger',auth,(req,res)=>res.json({items:db.ledger.filter(x=>x.userId===req.user.id)}));
 app.post('/api/wallet/spend',auth,(req,res)=>{let{item}=req.body,cost=item==='HINT'?db.config.hintCost:item==='BOOSTER'?100:50;if(req.user.coins<cost)return res.status(400).json({message:'Not enough coins'});addLedger(req.user.id,-cost,'SPEND_'+item);res.json({balance:req.user.coins})});
