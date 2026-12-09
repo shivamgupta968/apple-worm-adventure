@@ -62,11 +62,12 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 - Reward opportunities are tied to the authenticated player's valid game session and expected session state.
 - Logout invalidates previously issued JWTs for that account; registration validates email and requires an 8-character password.
 - Production startup now requires an explicit CLIENT_ORIGIN; admin controls are hidden from non-admin players.
-- GitHub Actions CI checks backend syntax, server progress/achievement tests, deterministic generation and occupied-cell tests for all 50 levels, and the Vite production build on pushes and pull requests.
+- GitHub Actions CI checks backend syntax and tests, deterministic generation and occupied-cell tests, BFS hint routing, and a bounded worm-state solver that verifies a route for each of the 50 generated levels within its move budget; the solver test replays each route against collision, apple, and portal rules. The Vite production build also runs on pushes and pull requests.
+- API rate limits are applied to authentication, reward, and game routes. Render proxy trust is configured for one ingress hop so per-client IP throttling uses the forwarded client address rather than the shared proxy address.
 - Star Collector derives its unlock condition from saved best-stars progress, repairing legacy accounts with stale `totalStars` values.
 
 ## Economy / ad safety
-Mock rewarded flow explicitly labels itself simulated. Backend creates opportunity, requires a completed mock-provider step, then grants reward once. Configurable per-day limits, per-session cap, cooldown, and ledger. This is a local demo architecture, **not a real ad verification integration**. Before production, integrate an ad provider with signed server-side callbacks/SSV and add MongoDB persistence, secure cookie/token refresh, rate limiting, production admin authorization, and deploy environment configuration.
+Mock rewarded flow explicitly labels itself simulated. Backend creates opportunity, requires a completed mock-provider step, then grants reward once. Configurable per-day limits, per-session cap, cooldown, and ledger. This is a local demo architecture, **not a real ad verification integration**. Before production, integrate an ad provider with signed server-side callbacks/SSV and add MongoDB or another persistent shared store, Redis-backed distributed rate limiting, secure cookie/token refresh, and deployment monitoring. Admin routes already require an authenticated admin account; configure and audit the production admin account separately.
 
 ## API
 - `POST /api/auth/register`, `/login`, `/logout`, `GET /auth/me`
