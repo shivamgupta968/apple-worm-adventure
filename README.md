@@ -56,6 +56,9 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 - The API validates level completion bounds and calculates stars on the server.
 - First-time level completion grants coins only once, preventing repeat-completion coin farming.
 - Double-score claims update the completed level's saved score and can only be claimed once per session.
+- Reward claim retries return the original success response without granting a second reward; reward ledger and grant status are persisted together.
+- Only one unexpired pending reward opportunity is allowed per player, and dashboard bonus-coin rewards do not incorrectly require a game session.
+- Level scores are calculated from server-side level/apple rules rather than trusting the submitted client score.
 - Reward opportunities are tied to the authenticated player's valid game session and expected session state.
 - Logout invalidates previously issued JWTs for that account; registration validates email and requires an 8-character password.
 - Production startup now requires an explicit CLIENT_ORIGIN; admin controls are hidden from non-admin players.
