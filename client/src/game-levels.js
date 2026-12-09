@@ -70,7 +70,7 @@ export function findSolvableRoute(game, maxStates = 250000) {
       const key = keyOf(worm, mask);
       if (visited.has(key)) continue;
       visited.add(key);
-      queue.push({ worm, mask, path: state.path + d.name[0] });
+      queue.push({ worm, mask, path: [...state.path, d.name] });
     }
   }
   return null;
