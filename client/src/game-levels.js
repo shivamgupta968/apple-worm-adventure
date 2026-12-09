@@ -40,3 +40,38 @@ export function findHintPath(game) {
   }
   return null;
 }
+
+export function findSolvableRoute(game, maxStates = 250000) {
+  const apples = game.apples || [];
+  const fullMask = (1 << apples.length) - 1;
+  const dirs = [
+    { name: 'up', dx: 0, dy: -1 }, { name: 'down', dx: 0, dy: 1 },
+    { name: 'left', dx: -1, dy: 0 }, { name: 'right', dx: 1, dy: 0 }
+  ];
+  const blocked = new Set([...(game.walls || []), ...(game.spikes || [])]);
+  const start = { worm: game.worm.map(p => ({...p})), mask: 0, path: '' };
+  const keyOf = (worm, mask) => worm.map(p => p.x + ',' + p.y).join(';') + '|' + mask;
+  const queue = [start], visited = new Set([keyOf(start.worm, 0)]);
+  for (let cursor = 0; cursor < queue.length && visited.size <= maxStates; cursor++) {
+    const state = queue[cursor], head = state.worm[0];
+    if (state.mask === fullMask && head.x === game.portal.x && head.y === game.portal.y) {
+      return { directions: state.path, moves: state.path.length, explored: visited.size };
+    }
+    if (state.path.length >= game.moveLimit) continue;
+    for (const d of dirs) {
+      const next = { x: head.x + d.dx, y: head.y + d.dy };
+      const cell = next.x + ',' + next.y;
+      if (next.x < 0 || next.y < 0 || next.x >= game.w || next.y >= game.h ||
+          blocked.has(cell) || state.worm.slice(0, -1).some(p => p.x === next.x && p.y === next.y)) continue;
+      const appleIndex = apples.findIndex((a, i) => !(state.mask & (1 << i)) && a.x === next.x && a.y === next.y);
+      const mask = appleIndex < 0 ? state.mask : state.mask | (1 << appleIndex);
+      const worm = [next, ...state.worm];
+      if (appleIndex < 0) worm.pop();
+      const key = keyOf(worm, mask);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      queue.push({ worm, mask, path: state.path + d.name[0] });
+    }
+  }
+  return null;
+}
