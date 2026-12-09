@@ -28,6 +28,9 @@ jobs:
         run: npm ci
         working-directory: client
       - name: Build project
+        env:
+          VITE_API_URL: https://apple-worm-adventure-lzmb.onrender.com/api
+          VITE_GAME_NAME: APPLE WORM ADVENTURE
         run: npm run build
         working-directory: client
       - uses: actions/upload-pages-artifact@v3
