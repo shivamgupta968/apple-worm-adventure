@@ -30,3 +30,30 @@ test('pathfinding reports no route when the objective is fully enclosed', () => 
     apples: [{x:1,y:1,type:'normal'}], portal: {x:3,y:3} };
   assert.equal(findHintPath(game), null);
 });
+
+import { findSolvableRoute } from './game-levels.js';
+
+test('all 50 generated levels have a verified route within their move budget', () => {
+  for (let level = 1; level <= 50; level++) {
+    const game = createLevel(level, 'solver-test');
+    const solution = findSolvableRoute(game);
+    assert.ok(solution, `level ${level} has no route within ${game.moveLimit} moves`);
+    assert.ok(solution.moves <= game.moveLimit);
+    let worm = game.worm.map(p => ({...p}));
+    let apples = game.apples.map(p => ({...p}));
+    for (const direction of solution.directions) {
+      const delta = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[direction];
+      assert.ok(delta, `level ${level}: invalid solver direction`);
+      const next = {x:worm[0].x+delta[0],y:worm[0].y+delta[1]};
+      const cell = `${next.x},${next.y}`;
+      assert.ok(next.x>=0&&next.y>=0&&next.x<game.w&&next.y<game.h);
+      assert.ok(!game.walls.includes(cell)&&!game.spikes.includes(cell));
+      assert.ok(!worm.slice(0,-1).some(p=>p.x===next.x&&p.y===next.y));
+      const eaten = apples.findIndex(a=>a.x===next.x&&a.y===next.y);
+      worm=[next,...worm];
+      if(eaten>=0) apples.splice(eaten,1); else worm.pop();
+    }
+    assert.equal(apples.length,0,`level ${level}: solution did not collect every apple`);
+    assert.deepEqual(worm[0],game.portal,`level ${level}: solution did not finish at portal`);
+  }
+});
