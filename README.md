@@ -40,7 +40,7 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 ## Implemented features
 - Grid puzzle, keyboard arrows/WASD, touch direction pad
 - Apple collection and growth; worm body collision; hazards; portal requires objective
-- 50 levels with level unlocks, move tracking, score, stars, restart, undo, hint
+- 50 levels with level unlocks, move tracking, score, stars, restart, undo, and BFS pathfinding hints that avoid walls, hazards, and the worm body
 - Responsive home/dashboard, level selection, game board, completion/failure overlays
 - Demo account registration/login; progress persisted on server
 - Wallet balance and ledger; level coins, reward transactions, hint spend
