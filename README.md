@@ -50,6 +50,17 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 - Sound effects + music toggle (browser-generated sound; no external audio assets)
 - README, architecture, env examples, ignore rules
 
+## Recent gameplay and security improvements
+- Level generation now avoids duplicate apple placements and occupied hazard, wall, worm-start, and portal cells.
+- Added a move budget with a visible remaining-moves counter; the extra-moves reward extends that budget.
+- The API validates level completion bounds and calculates stars on the server.
+- First-time level completion grants coins only once, preventing repeat-completion coin farming.
+- Double-score claims update the completed level's saved score and can only be claimed once per session.
+- Reward opportunities are tied to the authenticated player's valid game session and expected session state.
+- Logout invalidates previously issued JWTs for that account; registration validates email and requires an 8-character password.
+- Production startup now requires an explicit CLIENT_ORIGIN; admin controls are hidden from non-admin players.
+- GitHub Actions CI checks backend syntax and builds the Vite frontend on pushes and pull requests.
+
 ## Economy / ad safety
 Mock rewarded flow explicitly labels itself simulated. Backend creates opportunity, requires a completed mock-provider step, then grants reward once. Configurable per-day limits, per-session cap, cooldown, and ledger. This is a local demo architecture, **not a real ad verification integration**. Before production, integrate an ad provider with signed server-side callbacks/SSV and add MongoDB persistence, secure cookie/token refresh, rate limiting, production admin authorization, and deploy environment configuration.
 
