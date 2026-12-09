@@ -62,7 +62,8 @@ Change game name in env, restart/rebuild. UI uses one centralized `GAME_NAME`.
 - Reward opportunities are tied to the authenticated player's valid game session and expected session state.
 - Logout invalidates previously issued JWTs for that account; registration validates email and requires an 8-character password.
 - Production startup now requires an explicit CLIENT_ORIGIN; admin controls are hidden from non-admin players.
-- GitHub Actions CI checks backend syntax and builds the Vite frontend on pushes and pull requests.
+- GitHub Actions CI checks backend syntax, server progress/achievement tests, deterministic generation and occupied-cell tests for all 50 levels, and the Vite production build on pushes and pull requests.
+- Star Collector derives its unlock condition from saved best-stars progress, repairing legacy accounts with stale `totalStars` values.
 
 ## Economy / ad safety
 Mock rewarded flow explicitly labels itself simulated. Backend creates opportunity, requires a completed mock-provider step, then grants reward once. Configurable per-day limits, per-session cap, cooldown, and ledger. This is a local demo architecture, **not a real ad verification integration**. Before production, integrate an ad provider with signed server-side callbacks/SSV and add MongoDB persistence, secure cookie/token refresh, rate limiting, production admin authorization, and deploy environment configuration.
